@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaseLine Twin Quest</title>
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#fff; --ink:#191919; --ink2:#5f6368; --line:#dde0e4; --grid:#eceef1;
+  --navy:#102a43; --accent:#1b64be; --accent-soft:#e6effa;
+  --teal:#156082; --orange:#e97132; --green:#196b24;
+  --ok:#0aac23; --warn:#fbb315; --bad:#dc3c3d; --idle:#c9cdd2;
+  --okbg:#e7f6ea; --badbg:#fdecec; --warnbg:#fff6df;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:650}
+header .sub{color:#b8c4d0;font-size:13px}
+header .sp{flex:1}
+.score{background:#1d3d5e;border-radius:18px;padding:4px 14px;font-weight:650;font-variant-numeric:tabular-nums}
+.team{color:#b8c4d0;font-size:13px}
+nav{display:flex;gap:2px;background:var(--navy);padding:0 14px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#b8c4d0;padding:9px 14px;font:inherit;font-weight:550;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:#fff;border-bottom-color:#6aabf1}
+nav button .pts{font-size:11px;color:#8fb3d9;margin-left:4px}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 60px}
+section.page{display:none} section.page.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 8px}
+.card h3{font-size:14.5px;margin:12px 0 6px}
+.brief{background:var(--accent-soft);border:1px solid #cddff4}
+.brief p{margin:4px 0}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.grow{flex:1 1 0;min-width:300px}
+button.b{font:inherit;font-weight:600;padding:7px 14px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.b.sec{background:#fff;color:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+input[type=text]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--grid);padding:6px 7px;text-align:left;font-size:13.5px;vertical-align:top}
+th{color:var(--ink2);font-weight:600;background:#fafbfc}
+.note{font-size:12.5px;color:var(--ink2)}
+.fb{border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.fb.ok{background:var(--okbg)} .fb.bad{background:var(--badbg)} .fb.mid{background:var(--warnbg)}
+.tag{display:inline-block;font-size:12px;font-weight:650;border-radius:10px;padding:1px 8px}
+.tag.ok{background:var(--okbg);color:#11661f}.tag.bad{background:var(--badbg);color:#a32627}.tag.mid{background:var(--warnbg);color:#7a5600}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.mcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;cursor:pointer}
+.mcard:hover{border-color:var(--accent)}
+.mcard .n{font-size:12px;color:var(--ink2);font-weight:600}
+.mcard .t{font-weight:650;font-size:15px;margin:2px 0 4px}
+.mcard .s{font-size:12.5px;color:var(--ink2)}
+.bar{height:6px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:8px}.bar div{height:100%;background:var(--accent)}
+/* switches */
+.sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sw button{font:inherit;font-size:13px;border:0;background:#fff;padding:6px 11px;cursor:pointer;color:var(--ink)}
+.sw button.on{background:var(--teal);color:#fff}
+.cls{font-size:20px;font-weight:700}
+svg{display:block;width:100%;height:auto}
+.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#0f1720;color:#cfe3f7;border-radius:8px;padding:9px;height:210px;overflow:auto}
+.log .w{color:#ffd479}.log .e{color:#ff8a80}.log .g{color:#7ee787}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+.tile{border:1px solid #b9c7d6;background:#fff;border-radius:18px;padding:5px 12px;font-size:13px;cursor:pointer;user-select:none}
+.tile.sel{outline:3px solid var(--orange);border-color:var(--orange)}
+.tile.ok{background:var(--okbg);border-color:#7cc58a}.tile.bad{background:var(--badbg);border-color:#e59a9a}
+.zone{border:2px dashed #b9c7d6;border-radius:10px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:#fbfcfd}
+.zone:hover{border-color:var(--accent)}
+.zone .zl{font-weight:650;font-size:13.5px;margin-bottom:6px;color:var(--teal)}
+.zone .zd{font-size:12px;color:var(--ink2);font-weight:400}
+.cardq{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.cardq .q{margin-bottom:7px}
+.opt{display:inline-flex;gap:6px;flex-wrap:wrap}
+.opt button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 11px;cursor:pointer}
+.opt button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.meter{height:16px;background:var(--grid);border-radius:8px;overflow:hidden;position:relative}
+.meter div{height:100%;border-radius:8px}
+.meter span{position:absolute;right:8px;top:-1px;font-size:11.5px;font-weight:650}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi div{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+.kpi b{display:block;font-size:19px}
+.kpi small{color:var(--ink2)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.flow{stroke-dasharray:7 5;animation:flow .8s linear infinite}
+.flowslow{stroke-dasharray:3 9}
+@media print{header,nav,.noprint{display:none!important} section.page{display:none!important} #p-results{display:block!important} body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CaseLine Twin Quest</h1><span class="sub">Turn a digital model of the CaseLine assembly line into a working digital twin</span>
+  <span class="sp"></span><span class="team" id="teamLbl"></span><span class="score" id="scoreLbl">0 / 500</span>
+</header>
+<nav id="nav">
+  <button data-p="home" class="on">Start</button>
+  <button data-p="m1">1 · Model, shadow or twin<span class="pts" id="np-m1"></span></button>
+  <button data-p="m2">2 · Build the twin<span class="pts" id="np-m2"></span></button>
+  <button data-p="m3">3 · Through its life<span class="pts" id="np-m3"></span></button>
+  <button data-p="m4">4 · Measure and improve<span class="pts" id="np-m4"></span></button>
+  <button data-p="m5">5 · Own the line<span class="pts" id="np-m5"></span></button>
+  <button data-p="results">Results</button>
+</nav>
+<main>
+
+<!-- HOME -->
+<section class="page on" id="p-home">
+  <div class="card brief">
+    <h2>Your job</h2>
+    <p>CaseLine is a six-station cyber-physical line that assembles phone cases: <b>Top case → Measure → Bottom case → Press → Heat tunnel → Output</b>. Carriers move the parts round a conveyor loop. The company has a simulation model of the line, but nothing is connected to it.</p>
+    <p>Your team has been hired to turn that model into a digital twin and use it to improve the line. Work through the five missions. Each is worth 100 points, and you can retry any mission: your best score counts. Missions 4 and 5 use the same calculations as Parts A, B and C of your report.</p>
+  </div>
+  <div class="card">
+    <h2>Team name</h2>
+    <div class="row" style="align-items:center"><input type="text" id="team" placeholder="e.g. Team Heat Tunnel" maxlength="40" style="width:280px"><button class="b" id="bTeam">Save</button><button class="b sec" id="bResetAll">Reset all scores</button></div>
+  </div>
+  <div class="missions" id="mlist"></div>
+</section>
+
+<!-- M1 -->
+<section class="page" id="p-m1">
+  <div class="card brief">
+    <h2>Mission 1 · Model, shadow or twin?</h2>
+    <p>What makes something a digital twin is <b>how data moves</b> between the physical line and its digital counterpart. Set the two data links, then run a shift. During the shift the press starts to slow down (an early sign of bearing wear), and later the heat tunnel drifts too hot and starts making scrap.</p>
+    <p><b>Part A (30 pts):</b> run one shift as a digital model, one as a digital shadow and one as a digital twin. Compare the results. <b>Part B (70 pts):</b> classify eight real situations.</p>
+  </div>
+  <div class="card">
+    <div class="row" style="align-items:center;gap:22px">
+      <div><div class="note">Physical → digital</div><div class="sw" id="swPD"><button data-v="manual" class="on">Manual (weekly CSV upload)</button><button data-v="auto">Automatic (live OPC UA)</button></div></div>
+      <div><div class="note">Digital → physical</div><div class="sw" id="swDP"><button data-v="manual" class="on">Manual (engineer reads report)</button><button data-v="auto">Automatic (writes setpoints to PLC)</button></div></div>
+      <div><div class="note">This set-up is a</div><div class="cls" id="clsLbl">Digital model</div></div>
+      <div style="flex:1"></div>
+      <button class="b" id="bRun1">Run a shift</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="grow" style="flex:2.2"><svg id="m1svg" viewBox="0 0 900 330"></svg></div>
+      <div class="grow" style="min-width:260px"><div class="note" style="margin-bottom:4px">Event log</div><div class="log" id="m1log"></div></div>
+    </div>
+    <div class="kpi" id="m1kpi" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h2>Part A results <span class="note" id="m1aPts"></span></h2>
+    <table id="m1tab"><tr><th>Set-up</th><th>Good parts</th><th>Scrap</th><th>Breakdown downtime</th><th>Time to detect problems</th><th>Time to respond</th></tr></table>
+    <p class="note">Question to discuss: the digital shadow sees the problems as quickly as the twin. Why does the shift still turn out worse?</p>
+  </div>
+  <div class="card"><h2>Part B · Classify these situations <span class="note">(70 pts)</span></h2>
+    <div id="m1cards"></div>
+    <button class="b" id="bCheck1">Check answers</button><div id="m1fb"></div>
+  </div>
+</section>
+
+<!-- M2 -->
+<section class="page" id="p-m2">
+  <div class="card brief">
+    <h2>Mission 2 · Build the twin</h2>
+    <p><b>Part A (48 pts):</b> build the layered architecture of the CaseLine twin. Click a technology, then click the layer it belongs to. <b>Part B (52 pts):</b> decide how mature each use of the twin is: <i>descriptive</i> (mirrors the current state), <i>predictive</i> (forecasts, runs what-if scenarios) or <i>prescriptive</i> (recommends or carries out the action).</p>
+  </div>
+  <div class="row">
+    <div class="card grow"><h2>Technologies</h2><div class="tiles" id="m2pool"></div><p class="note">Click a placed technology to send it back to this pool.</p></div>
+    <div class="card grow" style="flex:1.3"><h2>Layered architecture of the CaseLine twin</h2><div id="m2zones"></div></div>
+  </div>
+  <div class="card"><h2>Part B · How mature is it?</h2><div id="m2cards"></div>
+    <button class="b" id="bCheck2">Check</button><div id="m2fb"></div></div>
+</section>
+
+<!-- M3 -->
+<section class="page" id="p-m3">
+  <div class="card brief">
+    <h2>Mission 3 · Through the line's life</h2>
+    <p>A twin is not built once. What it is used for changes as the line moves through its life. <b>Part A (60 pts):</b> match each situation to its life phase. <b>Part B (40 pts):</b> the model has to be validated against the real line before anyone trusts it.</p>
+  </div>
+  <div class="card"><h2>Part A · Which life phase?</h2><div id="m3cards"></div></div>
+  <div class="card"><h2>Part B · Is the model valid?</h2>
+    <p>Your CaseLine model predicts <b>654</b> good parts per shift. The shift report from the MES says <b>606</b>. The report also shows the press stopped <b>5</b> times, for <b>37 min</b> in total. The model assumes a press MTTR of 6 min.</p>
+    <div id="m3val"></div>
+    <button class="b" id="bCheck3">Check</button><div id="m3fb"></div>
+  </div>
+</section>
+
+<!-- M4 -->
+<section class="page" id="p-m4">
+  <div class="card brief">
+    <h2>Mission 4 · Measure and improve</h2>
+    <p>Benchmark CaseLine from a shift report (assessment <b>Part A</b>), put the improvement steps in order, then read a factorial experiment (<b>Part B</b>). Answer to one decimal place where asked; small rounding differences are accepted.</p>
+  </div>
+  <div class="row">
+    <div class="card grow">
+      <h2>Shift report</h2>
+      <table style="max-width:520px">
+        <tr><td>Planned production time</td><td><b>440 min</b></td></tr>
+        <tr><td>Downtime (breakdowns at the heat tunnel)</td><td><b>40 min</b></td></tr>
+        <tr><td>Ideal cycle time at the bottleneck (heat tunnel)</td><td><b>36 s</b></td></tr>
+        <tr><td>Parts produced</td><td><b>600</b></td></tr>
+        <tr><td>Good parts</td><td><b>582</b></td></tr>
+        <tr><td>Customer demand</td><td><b>680 parts per 450-min shift</b></td></tr>
+        <tr><td>Carriers in the loop (WIP)</td><td><b>6</b></td></tr>
+        <tr><td>Throughput</td><td><b>1.5 parts per min</b></td></tr>
+      </table>
+    </div>
+    <div class="card grow" style="flex:1.2"><h2>Benchmark the line</h2><div id="m4calc"></div></div>
+  </div>
+  <div class="row">
+    <div class="card grow"><h2>Put DMAIC in order</h2><p class="note">Choose the step that comes 1st, 2nd … 5th.</p><div id="m4dmaic"></div></div>
+    <div class="card grow" style="flex:1.2"><h2>Read a 2² factorial experiment</h2>
+      <p class="note">Good parts per hour, mean of 3 replications</p>
+      <table style="max-width:420px"><tr><th></th><th>4 carriers</th><th>8 carriers</th></tr><tr><td>1 heat-tunnel lane</td><td>88</td><td>96</td></tr><tr><td>2 heat-tunnel lanes</td><td>90</td><td>126</td></tr></table>
+      <div id="m4fact" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card"><button class="b" id="bCheck4">Check all</button><div id="m4fb"></div></div>
+</section>
+
+<!-- M5 -->
+<section class="page" id="p-m5">
+  <div class="card brief">
+    <h2>Mission 5 · Own the line for six years</h2>
+    <p>Choose how to run CaseLine for the next six years. Demand grows <b>6% a year</b>, and the equipment ages, so breakdowns get worse unless they are managed. The score rewards the <b>lowest lifecycle cost</b> (capital cost plus discounted running costs and losses, at 6%), not the cheapest design to buy. Try different designs: your best result counts.</p>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="grow"><h3>Digital representation</h3><div class="opt" id="o5flow"></div></div>
+      <div class="grow"><h3>Maintenance strategy</h3><div class="opt" id="o5maint"></div></div>
+      <div class="grow"><h3>Capacity upgrade</h3><div class="opt" id="o5upg"></div></div>
+    </div>
+    <p class="note" id="m5setup"></p>
+    <button class="b" id="bRun5">Run six years</button>
+  </div>
+  <div class="row">
+    <div class="card grow" style="flex:1.5"><h2>Year by year (£)</h2><div style="overflow-x:auto"><table id="m5tab"></table></div><p class="note" id="m5why"></p></div>
+    <div class="card grow"><h2>Lifecycle summary</h2><div class="kpi" id="m5kpi"></div><div id="m5fb"></div><h3>Your attempts</h3><table id="m5hist"><tr><th>Design</th><th>Capital</th><th>Lifecycle cost</th><th>Score</th></tr></table></div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="page" id="p-results">
+  <div class="card">
+    <div class="noprint" style="text-align:right"><button class="b sec" onclick="window.print()">Print results</button></div>
+    <h2 style="font-size:18px">Results: <span id="rTeam"></span></h2>
+    <table id="rTab"></table>
+    <h3>Reflection for your report</h3>
+    <ol>
+      <li>Which level (model, shadow or twin) would be worth building for the system in your report, and why not the next level up?</li>
+      <li>Part A: which measures (OEE and its three factors, takt time, bottleneck, Little’s law, DPMO) will you use to benchmark your system?</li>
+      <li>Part B: which two factors in your system might interact, and how would you test that?</li>
+      <li>Part C: in Mission 5, which option was cheap to buy but expensive to own, and why?</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = (v, d) => Number(v).toLocaleString('en-GB', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
+const money = v => '£' + fmt(Math.round(v));
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent, txt){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; if (parent) parent.appendChild(e); return e; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- state & scoring ---------- */
+const MISSIONS = [
+  {id:'m1', t:'Model, shadow or twin?', s:'Set the data links, run a shift, classify real situations.'},
+  {id:'m2', t:'Build the twin', s:'Layered architecture and maturity: descriptive, predictive, prescriptive.'},
+  {id:'m3', t:'Through its life', s:'Life phases of the line, and validating the model.'},
+  {id:'m4', t:'Measure and improve', s:'OEE, takt, Little’s law, DMAIC and a factorial experiment (Parts A and B).'},
+  {id:'m5', t:'Own the line', s:'Choose a design on six-year lifecycle cost (Part C).'}
+];
+let st = {team:'', best:{m1a:0, m1b:0, m2:0, m3:0, m4:0, m5:0}, m1runs:{}};
+try { const s = JSON.parse(localStorage.getItem('clquest2') || 'null'); if (s && s.best) st = Object.assign(st, s); } catch(e){}
+function save(){ try { localStorage.setItem('clquest2', JSON.stringify(st)); } catch(e){} }
+function mScore(id){ return id === 'm1' ? st.best.m1a + st.best.m1b : st.best[id]; }
+function total(){ return MISSIONS.reduce((a, m) => a + mScore(m.id), 0); }
+function award(key, pts){ pts = Math.round(Math.max(0, Math.min(key === 'm1a' ? 30 : key === 'm1b' ? 70 : 100, pts))); if (pts > st.best[key]) st.best[key] = pts; save(); refresh(); return pts; }
+function refresh(){
+  $('scoreLbl').textContent = total() + ' / 500';
+  $('teamLbl').textContent = st.team ? st.team : '';
+  MISSIONS.forEach(m => { $('np-' + m.id).textContent = mScore(m.id) ? mScore(m.id) : ''; });
+  $('mlist').innerHTML = MISSIONS.map((m, i) => `<div class="mcard" data-go="${m.id}"><div class="n">Mission ${i+1} · ${mScore(m.id)} / 100</div><div class="t">${m.t}</div><div class="s">${m.s}</div><div class="bar"><div style="width:${mScore(m.id)}%"></div></div></div>`).join('');
+  $('mlist').querySelectorAll('.mcard').forEach(c => c.onclick = () => go(c.dataset.go));
+  renderResults();
+}
+function go(p){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + p));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.p));
+$('team').value = st.team;
+$('bTeam').onclick = () => { st.team = $('team').value.trim(); save(); refresh(); };
+$('bResetAll').onclick = () => { if (!confirmInline()) return; st.best = {m1a:0, m1b:0, m2:0, m3:0, m4:0, m5:0}; st.m1runs = {}; st.m5hist = []; save(); refresh(); renderM1Table(); renderM5Hist(); };
+let resetArmed = false;
+function confirmInline(){ if (resetArmed) { resetArmed = false; $('bResetAll').textContent = 'Reset all scores'; return true; } resetArmed = true; $('bResetAll').textContent = 'Click again to confirm'; setTimeout(() => { resetArmed = false; $('bResetAll').textContent = 'Reset all scores'; }, 3000); return false; }
+function fb(el, cls, html){ $(el).innerHTML = `<div class="fb ${cls}">${html}</div>`; }
+function verdict(ok, partial){ return ok ? '<span class="tag ok">Correct</span>' : partial ? '<span class="tag mid">Partly</span>' : '<span class="tag bad">Not quite</span>'; }
+
+/* ============ MISSION 1 ============ */
+let pd = 'manual', dp = 'manual';
+function cls1(){ return pd === 'manual' ? 'Digital model' : (dp === 'auto' ? 'Digital twin' : 'Digital shadow'); }
+function setupSw(id, set){ $(id).querySelectorAll('button').forEach(b => b.onclick = () => { if (running1) return; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b.dataset.v); $('clsLbl').textContent = cls1(); drawM1(null); }); }
+setupSw('swPD', v => pd = v); setupSw('swDP', v => dp = v);
+const ST_NAMES = ['Top case', 'Measure', 'Bottom case', 'Press', 'Heat tunnel', 'Output'];
+const COL = {normal:'#0aac23', slow:'#fbb315', hot:'#e97132', down:'#dc3c3d', unknown:'#c9cdd2'};
+function drawM1(sim){
+  const svg = $('m1svg'); svg.innerHTML = '';
+  const panels = [{x:10, title:'Physical CaseLine'}, {x:520, title:'Digital counterpart'}];
+  panels.forEach((p, k) => {
+    S('rect', {x:p.x, y:10, width:370, height:310, rx:12, fill: k ? '#eef4fa' : '#f6f7f9', stroke:'#d6dbe1'}, svg);
+    S('text', {x:p.x + 16, y:36, 'font-size':15, 'font-weight':700, fill:'#191919'}, svg, p.title);
+    ST_NAMES.forEach((n, i) => {
+      const cx = p.x + 20 + (i % 3) * 118, cy = 60 + Math.floor(i / 3) * 110;
+      let state = 'normal';
+      if (sim) state = k === 0 ? sim.phys[i] : sim.dig[i];
+      S('rect', {x:cx, y:cy, width:106, height:84, rx:9, fill:COL[state]}, svg);
+      S('text', {x:cx + 53, y:cy + 36, 'text-anchor':'middle', 'font-size':13, 'font-weight':650, fill: state === 'slow' || state === 'unknown' ? '#191919' : '#fff'}, svg, n);
+      const lab = {normal:'OK', slow:'SLOWING', hot:'TOO HOT', down:'BROKEN DOWN', unknown:'NO DATA'}[state];
+      S('text', {x:cx + 53, y:cy + 56, 'text-anchor':'middle', 'font-size':11.5, fill: state === 'slow' || state === 'unknown' ? '#191919' : '#fff'}, svg, lab);
+    });
+    if (k === 1) S('text', {x:p.x + 16, y:300, 'font-size':12.5, fill:'#5f6368'}, svg, sim ? sim.digNote : (pd === 'auto' ? 'Live data: mirrors the line within seconds' : 'Last data upload: start of shift'));
+    if (k === 0) S('text', {x:p.x + 16, y:300, 'font-size':12.5, fill:'#5f6368'}, svg, sim ? `Shift clock ${hm(sim.t)} · good ${fmt(sim.good)} · scrap ${fmt(sim.scrap)}` : 'Shift clock 00:00');
+  });
+  // links
+  const up = pd === 'auto', down = dp === 'auto';
+  S('line', {x1:385, y1:120, x2:512, y2:120, stroke: up ? '#156082' : '#9aa0a6', 'stroke-width':4, class: up ? 'flow' : 'flowslow', 'marker-end':'url(#ah)'}, svg);
+  S('line', {x1:512, y1:215, x2:385, y2:215, stroke: down ? '#196b24' : '#9aa0a6', 'stroke-width':4, class: down ? 'flow' : 'flowslow', 'marker-end':'url(#ah2)'}, svg);
+  const defs = S('defs', {}, svg);
+  const m = S('marker', {id:'ah', viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:5, markerHeight:5, orient:'auto'}, defs); S('path', {d:'M0,0L10,5L0,10z', fill: up ? '#156082' : '#9aa0a6'}, m);
+  const m2 = S('marker', {id:'ah2', viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:5, markerHeight:5, orient:'auto'}, defs); S('path', {d:'M0,0L10,5L0,10z', fill: down ? '#196b24' : '#9aa0a6'}, m2);
+  S('text', {x:448, y:108, 'text-anchor':'middle', 'font-size':11.5, fill:'#191919'}, svg, up ? 'automatic' : 'manual');
+  S('text', {x:448, y:140, 'text-anchor':'middle', 'font-size':11, fill:'#5f6368'}, svg, up ? 'live tags' : 'weekly CSV');
+  S('text', {x:448, y:203, 'text-anchor':'middle', 'font-size':11.5, fill:'#191919'}, svg, down ? 'automatic' : 'manual');
+  S('text', {x:448, y:235, 'text-anchor':'middle', 'font-size':11, fill:'#5f6368'}, svg, down ? 'setpoints' : 'report → engineer');
+}
+function hm(t){ const h = Math.floor(t / 60), m = Math.floor(t % 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+let running1 = false;
+function logLine(id, txt, c){ const d = document.createElement('div'); if (c) d.className = c; d.textContent = txt; $(id).appendChild(d); $(id).scrollTop = 1e6; }
+$('bRun1').onclick = () => {
+  if (running1) return;
+  running1 = true; $('bRun1').disabled = true; $('m1log').innerHTML = ''; $('m1kpi').innerHTML = '';
+  const mode = cls1(), live = pd === 'auto', auto = dp === 'auto';
+  const sim = {t:0, good:0, scrap:0, down:0, phys:Array(6).fill('normal'), dig:Array(6).fill('normal'), digNote:''};
+  const ev = {slow:{start:60, det:null, fix:null}, hot:{start:180, det:null, fix:null}};
+  const detDelay = 5, respDelay = auto ? 2 : 40;
+  let brk = null; // breakdown start
+  logLine('m1log', `${hm(0)}  Shift starts. Set-up: ${mode}.`);
+  const tick = () => {
+    for (let k = 0; k < 2; k++) {
+      const t = sim.t;
+      for (const key in ev) {
+        const e = ev[key];
+        if (t === e.start) logLine('m1log', `${hm(t)}  ${key === 'slow' ? 'Press cycle time creeping up (bearing wear)' : 'Heat tunnel running 12 °C too hot'}`, 'w');
+        if (t >= e.start && e.det == null && live && t >= e.start + detDelay) { e.det = t; logLine('m1log', `${hm(t)}  Digital ${mode === 'Digital twin' ? 'twin' : 'shadow'} raises alarm: ${key === 'slow' ? 'press slowing' : 'heat tunnel over temperature'}`, 'g'); }
+        if (e.det != null && e.fix == null && t >= e.det + respDelay) { e.fix = t; logLine('m1log', `${hm(t)}  ${auto ? 'Twin writes new settings to the PLC automatically' : 'Engineer reads the alert and fixes it'}: ${key === 'slow' ? 'press serviced at next gap' : 'heat setpoint corrected'}`, 'g'); }
+      }
+      const slowOn = t >= ev.slow.start && ev.slow.fix == null;
+      const hotOn = t >= ev.hot.start && ev.hot.fix == null;
+      if (brk == null && t === 330 && slowOn) { brk = t; logLine('m1log', `${hm(t)}  Press bearing fails: line stopped`, 'e'); }
+      const isDown = brk != null && t < brk + 45;
+      if (brk != null && t === brk + 45) logLine('m1log', `${hm(t)}  Press repaired after 45 min`, 'w');
+      let rate = 1.5; if (slowOn) rate *= 0.8; if (isDown) { rate = 0; sim.down++; }
+      const made = rate, sc = hotOn ? made * 0.15 : 0;
+      sim.good += made - sc; sim.scrap += sc;
+      sim.phys = ['normal', 'normal', 'normal', isDown ? 'down' : (slowOn ? 'slow' : 'normal'), hotOn ? 'hot' : 'normal', 'normal'];
+      if (live) { sim.dig = sim.phys.slice(); sim.digNote = 'Live data: mirrors the line within seconds'; }
+      else { sim.dig = Array(6).fill('normal'); sim.digNote = `Last data upload: ${hm(t)} ago (shows start-of-shift state)`; }
+      sim.t++;
+      if (sim.t >= 480) break;
+    }
+    drawM1(sim);
+    if (sim.t < 480) { setTimeout(tick, 25); return; }
+    if (!live) {
+      logLine('m1log', `08:00  End of shift: weekly data upload. The model now shows the press slow-down and the heat-tunnel fault, ${mode === 'Digital model' ? 'too late to act on this shift' : ''}`, 'w');
+      ev.slow.det = 480; ev.hot.det = 480;
+    }
+    logLine('m1log', `08:00  Shift ends. Good ${fmt(sim.good)}, scrap ${fmt(sim.scrap)}, breakdown ${sim.down} min.`);
+    const dDet = live ? detDelay + ' min' : 'end of shift (7 h / 5 h late)';
+    const dResp = !live ? 'not on this shift' : (auto ? '2 min (automatic)' : '40 min (manual)');
+    const res = {good:Math.round(sim.good), scrap:Math.round(sim.scrap), down:sim.down, det:dDet, resp:dResp};
+    st.m1runs[mode] = res; save();
+    $('m1kpi').innerHTML = `<div><small>Set-up</small><b>${mode}</b></div><div><small>Good parts</small><b>${fmt(res.good)}</b></div><div><small>Scrap</small><b>${fmt(res.scrap)}</b></div><div><small>Breakdown</small><b>${res.down} min</b></div><div><small>Detect</small><b>${dDet}</b></div><div><small>Respond</small><b>${dResp}</b></div>`;
+    renderM1Table();
+    award('m1a', Object.keys(st.m1runs).filter(k => ['Digital model', 'Digital shadow', 'Digital twin'].indexOf(k) >= 0).length * 10);
+    running1 = false; $('bRun1').disabled = false;
+  };
+  tick();
+};
+function renderM1Table(){
+  const rows = ['Digital model', 'Digital shadow', 'Digital twin'].map(k => { const r = st.m1runs[k]; return `<tr><td><b>${k}</b></td>${r ? `<td>${fmt(r.good)}</td><td>${fmt(r.scrap)}</td><td>${r.down} min</td><td>${r.det}</td><td>${r.resp}</td>` : '<td colspan="5" class="note">not run yet</td>'}</tr>`; }).join('');
+  $('m1tab').innerHTML = '<tr><th>Set-up</th><th>Good parts</th><th>Scrap</th><th>Breakdown downtime</th><th>Time to detect problems</th><th>Time to respond</th></tr>' + rows;
+  $('m1aPts').textContent = `· ${st.best.m1a} / 30 pts`;
+}
+const M1Q = [
+  ['Engineers export last month’s MES data to a CSV file and run a simulation to test a new layout.', 'model', 'Data reaches the model by hand and results go back by hand: a digital model.'],
+  ['A dashboard shows live press temperature read from the PLC over OPC UA. The supervisor decides when to stop the line.', 'shadow', 'Automatic flow from physical to digital, but a person acts: a digital shadow.'],
+  ['When the model sees the press slowing, it automatically lowers the release rate of new parts through the PLC.', 'twin', 'Automatic flow in both directions: a digital twin.'],
+  ['A 3D CAD model of a fixture is used for a stress analysis before it is made.', 'model', 'No data link to a physical object at all: a digital model.'],
+  ['Vibration data streams to the cloud, and a machine-learning model emails a maintenance request. A technician schedules the job.', 'shadow', 'Live data in, but the action goes through a person: a digital shadow, however clever the analytics.'],
+  ['The heat-tunnel model reads live temperature and energy price and writes a new setpoint to the controller every minute.', 'twin', 'Closed loop with automatic action: a digital twin.'],
+  ['A spreadsheet of line capacity is updated by hand every quarter.', 'model', 'Manual updates: a digital model.'],
+  ['RFID readers update each product’s digital record as it moves along the line; nothing is sent back to the line.', 'shadow', 'Automatic tracking from physical to digital only: a digital shadow.']
+];
+const m1ans = {};
+function renderM1Cards(){
+  $('m1cards').innerHTML = M1Q.map((q, i) => `<div class="cardq"><div class="q">${i+1}. ${q[0]}</div><div class="opt" data-i="${i}">${['model', 'shadow', 'twin'].map(v => `<button data-v="${v}" class="${m1ans[i] === v ? 'on' : ''}">Digital ${v}</button>`).join('')}</div><div class="note" id="m1x${i}"></div></div>`).join('');
+  $('m1cards').querySelectorAll('.opt').forEach(o => o.querySelectorAll('button').forEach(b => b.onclick = () => { m1ans[o.dataset.i] = b.dataset.v; o.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+}
+$('bCheck1').onclick = () => {
+  let ok = 0;
+  M1Q.forEach((q, i) => { const r = m1ans[i] === q[1]; if (r) ok++; $('m1x' + i).innerHTML = m1ans[i] ? `${verdict(r)} ${q[2]}` : '<span class="tag bad">No answer</span>'; });
+  const pts = ok / M1Q.length * 70;
+  award('m1b', pts);
+  fb('m1fb', ok === M1Q.length ? 'ok' : ok >= 5 ? 'mid' : 'bad', `${ok} of ${M1Q.length} correct: ${Math.round(pts)} points (best so far ${st.best.m1b}). The test is always the direction and the automation of the data flow, not how advanced the analytics are.`);
+};
+
+/* ============ MISSION 2 · build the twin ============ */
+const LAYERS = [
+  {id:'phys', n:'Physical layer', d:'the line, its machines and devices'},
+  {id:'data', n:'Data layer', d:'collect, transfer and store data'},
+  {id:'proc', n:'Processing layer', d:'models, analytics, simulation'},
+  {id:'app', n:'Application layer', d:'what people use to see and decide'}
+];
+const TILES = [
+  ['Press and heat-tunnel stations', 'phys'], ['PLC on each station', 'phys'], ['RFID tag on each carrier', 'phys'],
+  ['IoT gateway (e.g. MindConnect)', 'data'], ['OPC UA', 'data'], ['Cloud time-series storage', 'data'],
+  ['Discrete-event simulation model', 'proc'], ['Anomaly-detection ML model', 'proc'], ['Schedule optimiser', 'proc'],
+  ['Operator dashboard', 'app'], ['Maintenance app on a tablet', 'app'], ['Management OEE report', 'app']
+];
+const m2place = {}; let m2sel = null;
+function renderM2(res){
+  const tileHtml = i => `<span class="tile ${m2sel === i ? 'sel' : ''} ${res ? (m2place[i] === TILES[i][1] ? 'ok' : 'bad') : ''}" data-i="${i}">${TILES[i][0]}</span>`;
+  $('m2pool').innerHTML = TILES.map((t, i) => m2place[i] ? '' : tileHtml(i)).join('') || '<span class="note">All placed.</span>';
+  $('m2zones').innerHTML = LAYERS.slice().reverse().map(L => `<div class="zone" data-z="${L.id}"><div class="zl">${L.n} <span class="zd">· ${L.d}</span></div><div class="tiles">${TILES.map((t, i) => m2place[i] === L.id ? tileHtml(i) : '').join('')}</div></div>`).join('');
+  $('m2pool').querySelectorAll('.tile').forEach(t => t.onclick = ev => { ev.stopPropagation(); m2sel = m2sel === +t.dataset.i ? null : +t.dataset.i; renderM2(); });
+  $('m2zones').querySelectorAll('.zone').forEach(z => z.onclick = () => { if (m2sel != null) { m2place[m2sel] = z.dataset.z; m2sel = null; renderM2(); } });
+  $('m2zones').querySelectorAll('.tile').forEach(t => t.onclick = ev => { ev.stopPropagation(); if (m2sel != null) { m2place[m2sel] = m2place[t.dataset.i]; m2sel = null; } else delete m2place[t.dataset.i]; renderM2(); });
+}
+const MAT = [['descriptive', 'Descriptive'], ['predictive', 'Predictive'], ['prescriptive', 'Prescriptive']];
+const M2Q = [
+  ['A dashboard shows live OEE and the state of every CaseLine station.', 'descriptive', 'It mirrors the current state and tracks basic metrics: descriptive.'],
+  ['From the vibration trend, the twin forecasts that the press bearing will fail in about nine days.', 'predictive', 'Forecasting a failure before it happens: predictive.'],
+  ['The twin books the bearing change into Friday’s changeover and lowers the press speed until then.', 'prescriptive', 'It decides on and carries out the action: prescriptive.'],
+  ['Before accepting a bigger order, the team runs the line model with 30% more demand to see where it struggles.', 'predictive', 'A what-if simulation of the future: predictive. It informs the decision but does not make it.']
+];
+const m2ans = {};
+function renderM2Cards(){ quizCards('m2cards', M2Q, MAT, m2ans, 'm2x'); }
+function quizCards(host, Qs, opts, ans, xid){
+  $(host).innerHTML = Qs.map((q, i) => `<div class="cardq"><div class="q">${i+1}. ${q[0]}</div><div class="opt" data-i="${i}">${opts.map(a => `<button data-v="${a[0]}" class="${ans[i] === a[0] ? 'on' : ''}">${a[1]}</button>`).join('')}</div><div class="note" id="${xid}${i}"></div></div>`).join('');
+  $(host).querySelectorAll('.opt').forEach(o => o.querySelectorAll('button').forEach(b => b.onclick = () => { ans[o.dataset.i] = b.dataset.v; o.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+}
+function markCards(Qs, ans, xid){ let ok = 0; Qs.forEach((q, i) => { const r = ans[i] === q[1]; if (r) ok++; $(xid + i).innerHTML = ans[i] ? `${verdict(r)} ${q[2]}` : '<span class="tag bad">No answer</span>'; }); return ok; }
+$('bCheck2').onclick = () => {
+  let a = 0; TILES.forEach((t, i) => { if (m2place[i] === t[1]) a++; });
+  renderM2(true);
+  const b = markCards(M2Q, m2ans, 'm2x');
+  const p = award('m2', a * 4 + b * 13);
+  fb('m2fb', p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad', `Layers: ${a} of ${TILES.length} placed correctly (green). Maturity: ${b} of ${M2Q.length}. <b>${p} points</b> (best so far ${st.best.m2}).<br>OPC UA is a protocol: it carries data in the data layer and is not an application.`);
+};
+
+/* ============ MISSION 3 · lifecycle and validation ============ */
+const PHASES = [['design', 'Design'], ['build', 'Build and commission'], ['operate', 'Operate and maintain'], ['reconfig', 'Reconfigure'], ['eol', 'End of life']];
+const M3Q = [
+  ['Before the line is bought, the team compares 4 and 8 carriers and different buffer sizes in a simulation model.', 'design', 'Sizing capacity and buffers before anything is built: design.'],
+  ['The PLC code for a new heat-tunnel lane is tested against the model before the lane is installed.', 'build', 'Virtual commissioning: testing control logic against the model shortens ramp-up.'],
+  ['Live OEE and vibration data are used to plan maintenance around the production schedule.', 'operate', 'Monitoring and maintenance during production: operate and maintain.'],
+  ['A new phone model needs a different top case, so the team tests the change in the model before altering the line.', 'reconfig', 'A new variant changes the line: reconfigure, tested virtually first.'],
+  ['After ten years, condition history decides which stations are reused on a new line and which are recycled.', 'eol', 'Reuse, remanufacture or recycle decisions: end of life.']
+];
+const m3ans = {};
+const M3V = [
+  {q:'What should the team do with the model?', o:[['a', 'Trust the model: 654 is close enough'], ['b', 'Recalibrate the parameters that differ from the report, then rerun and compare again'], ['c', 'Throw the model away and start again']], a:'b', e:'Validation compares the model with real data and adjusts it until the gap is acceptable. A 7% gap is too big to ignore, but it does not mean the model is useless.'},
+  {q:'What MTTR (mean time to repair) for the press does the report suggest?', o:[['a', '5 min'], ['b', '6 min'], ['c', '7.4 min'], ['d', '37 min']], a:'c', e:'MTTR = total downtime ÷ number of stoppages = 37 ÷ 5 = 7.4 min. The model’s 6 min is too optimistic, which is one reason it over-predicts output.'}
+];
+const m3v = {};
+function renderM3(){
+  quizCards('m3cards', M3Q, PHASES, m3ans, 'm3x');
+  $('m3val').innerHTML = M3V.map((v, i) => `<div class="cardq"><div class="q">${v.q}</div><div class="opt" data-i="${i}">${v.o.map(o => `<button data-v="${o[0]}">${o[1]}</button>`).join('')}</div><div class="note" id="m3v${i}"></div></div>`).join('');
+  $('m3val').querySelectorAll('.opt').forEach(o => o.querySelectorAll('button').forEach(b => b.onclick = () => { m3v[o.dataset.i] = b.dataset.v; o.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+}
+$('bCheck3').onclick = () => {
+  const a = markCards(M3Q, m3ans, 'm3x');
+  let b = 0; M3V.forEach((v, i) => { const ok = m3v[i] === v.a; if (ok) b++; $('m3v' + i).innerHTML = m3v[i] ? `${verdict(ok)} ${v.e}` : '<span class="tag bad">No answer</span>'; });
+  const p = award('m3', a * 12 + b * 20);
+  fb('m3fb', p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad', `Life phases: ${a} of ${M3Q.length}. Validation: ${b} of ${M3V.length}. <b>${p} points</b> (best so far ${st.best.m3}).`);
+};
+
+/* ============ MISSION 4 · measure and improve ============ */
+const CALC = [
+  {id:'av', q:'Availability (%)', a:90.9, tol:0.6, pts:10, e:'(440 − 40) ÷ 440 = 90.9%'},
+  {id:'pf', q:'Performance (%)', a:90.0, tol:0.6, pts:10, e:'600 parts × 36 s = 21,600 s of ideal time ÷ 24,000 s of run time (400 min) = 90.0%'},
+  {id:'ql', q:'Quality (%)', a:97.0, tol:0.6, pts:10, e:'582 ÷ 600 = 97.0%'},
+  {id:'oee', q:'OEE (%)', a:79.4, tol:0.8, pts:10, e:'0.909 × 0.900 × 0.970 = 79.4%'},
+  {id:'takt', q:'Takt time (s)', a:39.7, tol:0.4, pts:10, e:'450 min × 60 ÷ 680 parts = 39.7 s'},
+  {id:'lt', q:'Lead time from Little’s law (min)', a:4.0, tol:0.15, pts:10, e:'Lead time = WIP ÷ throughput = 6 ÷ 1.5 = 4.0 min'}
+];
+const DMAIC = [['D', 'Define'], ['M', 'Measure'], ['A', 'Analyse'], ['I', 'Improve'], ['C', 'Control']];
+const DM_DESC = {D:'Scope the system and the measures that matter', M:'Collect data, build and validate the model', A:'Find the bottleneck and the factors that matter', I:'Test options and choose on performance and lifecycle cost', C:'Monitor the line and keep the model up to date'};
+const FACTQ = [
+  {q:'Main effect of carriers (good parts per hour)?', o:[['a', '8'], ['b', '22'], ['c', '36']], a:'b', e:'Mean at 8 carriers (96 + 126) ÷ 2 = 111, minus mean at 4 carriers (88 + 90) ÷ 2 = 89, gives 22.'},
+  {q:'What does the table show about carriers and heat-tunnel lanes?', o:[['a', 'They act independently'], ['b', 'They interact: extra carriers help far more with two lanes'], ['c', 'Lanes have no effect']], a:'b', e:'With one lane, extra carriers add 8 parts/h; with two lanes they add 36. That difference is an interaction, which a one-factor-at-a-time test would miss.'}
+];
+const m4f = {};
+function renderM4(){
+  $('m4calc').innerHTML = CALC.map(c => `<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><label style="width:230px">${c.q}</label><input type="text" id="c_${c.id}" style="width:90px" inputmode="decimal"><span class="note" id="cx_${c.id}"></span></div>`).join('') +
+    `<div style="margin-top:8px">Can the line meet demand? <select id="c_meet"><option value="">choose…</option><option value="yes">Yes: the 36 s bottleneck is faster than the takt time</option><option value="no">No: at this OEE the effective cycle time is longer than the takt time</option></select> <span class="note" id="cx_meet"></span></div>`;
+  const order = DMAIC.map(d => d[0]);
+  $('m4dmaic').innerHTML = [1,2,3,4,5].map(n => `<div style="margin:5px 0">${n}. <select id="dm${n}"><option value="">choose…</option>${order.slice().sort(() => Math.random() - 0.5).map(k => `<option value="${k}">${DM_DESC[k]}</option>`).join('')}</select></div>`).join('') + '<div class="note" id="dmx"></div>';
+  $('m4fact').innerHTML = FACTQ.map((v, i) => `<div class="cardq"><div class="q">${v.q}</div><div class="opt" data-i="${i}">${v.o.map(o => `<button data-v="${o[0]}">${o[1]}</button>`).join('')}</div><div class="note" id="m4f${i}"></div></div>`).join('');
+  $('m4fact').querySelectorAll('.opt').forEach(o => o.querySelectorAll('button').forEach(b => b.onclick = () => { m4f[o.dataset.i] = b.dataset.v; o.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+}
+$('bCheck4').onclick = () => {
+  let pts = 0;
+  CALC.forEach(c => { const v = parseFloat(String($('c_' + c.id).value).replace(',', '.').replace('%', '')); const ok = isFinite(v) && Math.abs(v - c.a) <= c.tol; if (ok) pts += c.pts; $('cx_' + c.id).innerHTML = `${verdict(ok)} ${ok ? '' : c.e}`; });
+  const meet = $('c_meet').value === 'no'; if (meet) pts += 5;
+  $('cx_meet').innerHTML = `${verdict(meet)} ${meet ? '' : 'Effective cycle time = 36 ÷ 0.794 = 45.3 s, longer than the 39.7 s takt time.'}`;
+  let dmOk = true; for (let n = 1; n <= 5; n++) if ($('dm' + n).value !== DMAIC[n - 1][0]) dmOk = false;
+  if (dmOk) pts += 15;
+  $('dmx').innerHTML = dmOk ? verdict(true) + ' Define, Measure, Analyse, Improve, Control.' : verdict(false) + ' The order is Define → Measure → Analyse → Improve → Control.';
+  let fOk = 0; FACTQ.forEach((v, i) => { const ok = m4f[i] === v.a; if (ok) fOk++; $('m4f' + i).innerHTML = m4f[i] ? `${verdict(ok)} ${v.e}` : '<span class="tag bad">No answer</span>'; });
+  pts += fOk * 10;
+  const p = award('m4', pts);
+  fb('m4fb', p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad', `<b>${p} points</b> (best so far ${st.best.m4}). These are the same calculations you will need for Part A of your report, and the same reading of effects for Part B.`);
+};
+
+/* ============ MISSION 5 · lifecycle cost ============ */
+const O5 = {
+  flow:  [['model', 'Digital model', 5000, 1000], ['shadow', 'Digital shadow', 18000, 4000], ['twin', 'Digital twin', 30000, 6000]],
+  maint: [['reactive', 'Fix when it breaks', 0, 2000], ['preventive', 'Preventive (scheduled)', 0, 9000], ['predictive', 'Predictive (from live data)', 4000, 5000]],
+  upg:   [['none', 'No upgrade', 0, 0], ['servo', 'Servo press retrofit', 9000, 1500], ['lane', 'Second heat-tunnel lane', 14000, 4000]]
+};
+const pick = {flow:'model', maint:'reactive', upg:'none'};
+const KEYS5 = ['flow', 'maint', 'upg'];
+function opt5(k, v){ return O5[k].find(o => o[0] === v); }
+function renderO5(){
+  KEYS5.forEach(k => {
+    $('o5' + k).innerHTML = O5[k].map(o => `<button data-v="${o[0]}" class="${pick[k] === o[0] ? 'on' : ''}">${o[1]} <small>(${money(o[2])}${o[3] ? ' + ' + money(o[3]) + '/yr' : ''})</small></button>`).join('');
+    $('o5' + k).querySelectorAll('button').forEach(b => b.onclick = () => { pick[k] = b.dataset.v; renderO5(); });
+  });
+  $('m5setup').textContent = `Capital cost of this design: ${money(capex5(pick))}. The line also costs £20,000 a year in base energy.`;
+}
+function capex5(p){ return KEYS5.reduce((a, k) => a + opt5(k, p[k])[2], 0); }
+function lcc5(p){
+  const Y = 6, r = 0.06;
+  let maint = p.maint; const noData = maint === 'predictive' && p.flow === 'model'; if (noData) maint = 'reactive';
+  const capex = capex5(p), years = []; let npv = capex;
+  for (let y = 1; y <= Y; y++) {
+    const running = KEYS5.reduce((a, k) => a + opt5(k, p[k])[3], 0) + 20000;
+    const brk = {reactive:30000 * Math.pow(1.12, y - 1), preventive:12000 * Math.pow(1.06, y - 1), predictive:6000 * Math.pow(1.04, y - 1)}[maint] * (p.flow === 'twin' ? 0.8 : 1);
+    const qual = {model:15000, shadow:6000, twin:1500}[p.flow];
+    const cap = 300000 * (p.upg === 'lane' ? 1.18 : p.upg === 'servo' ? 1.02 : 1) * (maint === 'reactive' ? 0.97 : maint === 'preventive' ? 0.99 : 1);
+    const demand = 300000 * Math.pow(1.06, y - 1), lost = Math.max(0, demand - cap) * 1.0;
+    const tot = running + brk + qual + lost, disc = tot / Math.pow(1 + r, y);
+    npv += disc; years.push({y, running, brk, qual, lost, tot, disc, demand, cap});
+  }
+  const resid = 0.1 * opt5('upg', p.upg)[2] / Math.pow(1 + r, Y); npv -= resid;
+  return {capex, npv, years, noData, resid};
+}
+const ALL5 = []; O5.flow.forEach(f => O5.maint.forEach(m => O5.upg.forEach(u => ALL5.push({flow:f[0], maint:m[0], upg:u[0]}))));
+const npvs5 = ALL5.map(p => lcc5(p).npv), best5 = Math.min(...npvs5), worst5 = Math.max(...npvs5);
+function label5(p){ return KEYS5.map(k => opt5(k, p[k])[1]).join(' · '); }
+$('bRun5').onclick = () => {
+  const r = lcc5(pick);
+  $('m5tab').innerHTML = '<tr><th>Year</th><th>Running costs</th><th>Breakdowns</th><th>Scrap and quality</th><th>Lost sales</th><th>Total</th><th>Discounted</th></tr>' +
+    `<tr><td>0</td><td colspan="4">Capital cost</td><td>${money(r.capex)}</td><td>${money(r.capex)}</td></tr>`;
+  let i = 0;
+  const step = () => {
+    if (i < r.years.length) { const y = r.years[i]; $('m5tab').insertAdjacentHTML('beforeend', `<tr><td>${y.y}</td><td>${money(y.running)}</td><td>${money(y.brk)}</td><td>${money(y.qual)}</td><td>${money(y.lost)}</td><td>${money(y.tot)}</td><td>${money(y.disc)}</td></tr>`); i++; setTimeout(step, 220); return; }
+    if (r.resid) $('m5tab').insertAdjacentHTML('beforeend', `<tr><td>End</td><td colspan="4">Residual value of the upgrade (10%)</td><td></td><td>−${money(r.resid)}</td></tr>`);
+    const score = Math.round(100 * (worst5 - r.npv) / (worst5 - best5));
+    $('m5kpi').innerHTML = `<div><small>Capital cost</small><b>${money(r.capex)}</b></div><div><small>Lifecycle cost (NPV)</small><b>${money(r.npv)}</b></div><div><small>Lost sales over 6 years</small><b>${money(r.years.reduce((a, y) => a + y.lost, 0))}</b></div><div><small>Score</small><b>${score} / 100</b></div>`;
+    const why = [];
+    if (r.noData) why.push('Predictive maintenance needs live data, and a digital model has none, so the line was effectively run to failure.');
+    if (pick.upg === 'servo') why.push('The servo press speeds up a station that is not the bottleneck (the heat tunnel is), so output barely rises.');
+    if (pick.upg === 'none') why.push('Without more capacity, growing demand turns into lost sales from year 1.');
+    if (pick.maint === 'reactive' && !r.noData) why.push('Breakdown losses grow 12% a year as the equipment ages.');
+    $('m5why').textContent = why.join(' ');
+    const p = award('m5', score);
+    st.m5hist = st.m5hist || []; st.m5hist.push({l:label5(pick), c:r.capex, t:r.npv, s:score}); save(); renderM5Hist();
+    fb('m5fb', score >= 100 ? 'ok' : score >= 70 ? 'mid' : 'bad', score >= 100 ? 'Lowest lifecycle cost, although not the cheapest to buy. Be ready to explain why to the class.' : `Best so far: ${p}. Which column of the table is your biggest cost, and which choice would shrink it?`);
+  };
+  step();
+};
+function renderM5Hist(){ $('m5hist').innerHTML = '<tr><th>Design</th><th>Capital</th><th>Lifecycle cost</th><th>Score</th></tr>' + (st.m5hist || []).filter(h => h.c != null).slice(-8).reverse().map(h => `<tr><td>${esc(h.l)}</td><td>${money(h.c)}</td><td>${money(h.t)}</td><td>${h.s}</td></tr>`).join(''); }
+
+/* ============ RESULTS ============ */
+function renderResults(){
+  $('rTeam').textContent = st.team || 'unnamed team';
+  $('rTab').innerHTML = '<tr><th>Mission</th><th>Points</th></tr>' + MISSIONS.map((m, i) => `<tr><td>${i+1}. ${m.t}</td><td>${mScore(m.id)} / 100</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${total()} / 500</b></td></tr>`;
+}
+
+/* init */
+drawM1(null); renderM1Table(); renderM1Cards(); renderM2(); renderM2Cards(); renderM3(); renderM4(); renderO5(); renderM5Hist(); refresh();
+})();
+</script>
+</body>
+</html>
